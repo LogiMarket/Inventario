@@ -19,22 +19,36 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 mkdir -p "$OUT_DIR"
 
+# SOURCE_ROLE: rol al que cambiar tras conectar (p. ej. "postgres" con el login temporal del CLI de Supabase).
+DUMP_ROLE=()
+if [ -n "${SOURCE_ROLE:-}" ]; then DUMP_ROLE=(--role="$SOURCE_ROLE"); fi
+src_psql() {
+  if [ -n "${SOURCE_ROLE:-}" ]; then
+    psql "$SOURCE_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -c "SET ROLE \"$SOURCE_ROLE\"" "$@"
+  else
+    psql "$SOURCE_DATABASE_URL" -X -q -v ON_ERROR_STOP=1 "$@"
+  fi
+}
+
 echo "==> 1. Respaldo completo de Supabase (esquemas public y auth) en $OUT_DIR"
-pg_dump "$SOURCE_DATABASE_URL" --no-owner --no-privileges -n public -n auth -n storage -Fc -f "$OUT_DIR/supabase-completo.dump"
+if ! pg_dump "$SOURCE_DATABASE_URL" ${DUMP_ROLE[@]+"${DUMP_ROLE[@]}"} --no-owner --no-privileges -n public -n auth -n storage -Fc -f "$OUT_DIR/supabase-completo.dump"; then
+  echo "   AVISO: respaldo completo de auth/storage no disponible; se intenta solo public"
+  pg_dump "$SOURCE_DATABASE_URL" ${DUMP_ROLE[@]+"${DUMP_ROLE[@]}"} --no-owner --no-privileges -n public -Fc -f "$OUT_DIR/supabase-public.dump"
+fi
 
 echo "==> 2. Esquema de public.inventario"
-pg_dump "$SOURCE_DATABASE_URL" --schema-only --no-owner --no-privileges --no-comments \
+pg_dump "$SOURCE_DATABASE_URL" ${DUMP_ROLE[@]+"${DUMP_ROLE[@]}"} --schema-only --no-owner --no-privileges --no-comments \
   -t public.inventario -f "$OUT_DIR/inventario-esquema-original.sql"
 python3 -I "$HERE/limpiar-esquema.py" "$OUT_DIR/inventario-esquema-original.sql" > "$OUT_DIR/inventario-esquema.sql"
 
 echo "==> 3. Datos de public.inventario"
-pg_dump "$SOURCE_DATABASE_URL" --data-only --no-owner --no-privileges \
+pg_dump "$SOURCE_DATABASE_URL" ${DUMP_ROLE[@]+"${DUMP_ROLE[@]}"} --data-only --no-owner --no-privileges \
   -t public.inventario -f "$OUT_DIR/inventario-datos-original.sql"
 # Quitar comandos de pg_dump >= 17 que un servidor más antiguo no reconoce.
 grep -vE '^(\\restrict|\\unrestrict|SET transaction_timeout)' "$OUT_DIR/inventario-datos-original.sql" > "$OUT_DIR/inventario-datos.sql"
 
 echo "==> 4. Usuarios (auth.users -> CSV)"
-psql "$SOURCE_DATABASE_URL" -v ON_ERROR_STOP=1 -qc "\copy (
+src_psql -c "\copy (
   SELECT id, lower(email), encrypted_password, created_at
   FROM auth.users
   WHERE deleted_at IS NULL AND email IS NOT NULL
@@ -57,11 +71,11 @@ psql "$TARGET_DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -q \
   -c "\copy public.usuarios (id, email, password_hash, created_at) FROM '$OUT_DIR/usuarios.csv' WITH CSV"
 
 echo "==> 7. Validación"
-SRC_INV=$(psql "$SOURCE_DATABASE_URL" -tAc "SELECT count(*) FROM public.inventario")
+SRC_INV=$(src_psql -tAc "SELECT count(*) FROM public.inventario")
 DST_INV=$(psql "$TARGET_DATABASE_URL" -tAc "SELECT count(*) FROM public.inventario")
 SRC_USR=$(wc -l < "$OUT_DIR/usuarios.csv" | tr -d ' ')
 DST_USR=$(psql "$TARGET_DATABASE_URL" -tAc "SELECT count(*) FROM public.usuarios")
-SRC_SUM=$(psql "$SOURCE_DATABASE_URL" -tAc "SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM public.inventario t")
+SRC_SUM=$(src_psql -tAc "SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM public.inventario t")
 DST_SUM=$(psql "$TARGET_DATABASE_URL" -tAc "SELECT md5(string_agg(t::text, '|' ORDER BY id)) FROM public.inventario t")
 echo "   inventario: origen=$SRC_INV destino=$DST_INV"
 echo "   usuarios:   origen=$SRC_USR destino=$DST_USR"
