@@ -4,7 +4,7 @@ import type React from "react"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { register } from "@/app/actions/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -36,8 +36,6 @@ export default function RegistroPage() {
       return
     }
 
-    const supabase = getSupabaseBrowserClient()
-
     if (password !== confirmPassword) {
       setError("Las contraseñas no coinciden")
       setLoading(false)
@@ -51,23 +49,14 @@ export default function RegistroPage() {
     }
 
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL || `${window.location.origin}/dashboard`,
-        },
-      })
+      const result = await register(email, password)
+      if (!result.ok) throw new Error(result.error)
 
-      if (error) throw error
-
-      if (data.user) {
-        setSuccess(true)
-        setTimeout(() => {
-          router.push("/dashboard")
-          router.refresh()
-        }, 2000)
-      }
+      setSuccess(true)
+      setTimeout(() => {
+        router.push("/dashboard")
+        router.refresh()
+      }, 2000)
     } catch (err: any) {
       setError(err.message || "Error al registrarse")
     } finally {
@@ -101,7 +90,7 @@ export default function RegistroPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="usuario@logimarket.com"
+                placeholder="usuario@logimarket.com.mx"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required

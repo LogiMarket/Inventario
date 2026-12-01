@@ -17,7 +17,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { createInventario, updateInventario } from "@/app/actions/inventario"
 import { extractDateOnly } from "@/lib/utils"
 
 interface InventarioItem {
@@ -57,7 +57,6 @@ export default function InventarioFormDialog({
   const [observaciones, setObservaciones] = useState("")
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
-  const supabase = getSupabaseBrowserClient()
 
   useEffect(() => {
     if (editingItem) {
@@ -107,11 +106,11 @@ export default function InventarioFormDialog({
       }
 
       if (editingItem) {
-        const { error } = await supabase.from("inventario").update(itemData).eq("id", editingItem.id)
-        if (error) throw error
+        const result = await updateInventario(editingItem.id, itemData)
+        if (!result.ok) throw new Error(result.error)
       } else {
-        const { error } = await supabase.from("inventario").insert([itemData])
-        if (error) throw error
+        const result = await createInventario(itemData)
+        if (!result.ok) throw new Error(result.error)
       }
 
       onSuccess()

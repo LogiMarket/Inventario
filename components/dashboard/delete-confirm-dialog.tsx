@@ -12,7 +12,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { deleteInventario } from "@/app/actions/inventario"
 
 interface InventarioItem {
   id: number
@@ -31,7 +31,6 @@ interface DeleteConfirmDialogProps {
 export default function DeleteConfirmDialog({ open, onOpenChange, item, onSuccess }: DeleteConfirmDialogProps) {
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
-  const supabase = getSupabaseBrowserClient()
 
   const handleDelete = async () => {
     if (!item) return
@@ -40,8 +39,8 @@ export default function DeleteConfirmDialog({ open, onOpenChange, item, onSucces
     setLoading(true)
 
     try {
-      const { error } = await supabase.from("inventario").delete().eq("id", item.id)
-      if (error) throw error
+      const result = await deleteInventario(item.id)
+      if (!result.ok) throw new Error(result.error)
 
       onSuccess()
       onOpenChange(false)

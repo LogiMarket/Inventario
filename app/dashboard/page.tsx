@@ -1,29 +1,26 @@
 import { Suspense } from "react"
-import { getSupabaseServerClient } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { getCurrentUser } from "@/lib/auth"
+import { listInventario } from "@/app/actions/inventario"
 import DashboardContent from "@/components/dashboard/dashboard-content"
 import DashboardSkeleton from "@/components/dashboard/dashboard-skeleton"
 
+export const dynamic = "force-dynamic"
+
 export default async function DashboardPage() {
-  const supabase = await getSupabaseServerClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getCurrentUser()
 
   if (!user) {
     redirect("/login")
   }
 
   // Obtener datos iniciales del inventario
-  const { data: inventario } = await supabase
-    .from("inventario")
-    .select("*")
-    .order("created_at", { ascending: false })
+  const inventario = await listInventario()
 
   return (
     <div className="min-h-screen bg-slate-50">
       <Suspense fallback={<DashboardSkeleton />}>
-        <DashboardContent initialData={inventario || []} userEmail={user.email || ""} />
+        <DashboardContent initialData={inventario as any[]} userEmail={user.email} />
       </Suspense>
     </div>
   )
