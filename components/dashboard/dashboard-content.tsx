@@ -6,7 +6,8 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { LogOut, Plus, Search, Pencil, Trash2, Eye } from "lucide-react"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { logout } from "@/app/actions/auth"
+import { listInventario } from "@/app/actions/inventario"
 import { useRouter } from "next/navigation"
 import InventarioFormDialog from "./inventario-form-dialog"
 import DeleteConfirmDialog from "./delete-confirm-dialog"
@@ -56,7 +57,6 @@ export default function DashboardContent({ initialData, userEmail }: DashboardCo
   const [deletingItem, setDeletingItem] = useState<InventarioItem | null>(null)
   const [viewingItem, setViewingItem] = useState<InventarioItem | null>(null)
   const router = useRouter()
-  const supabase = getSupabaseBrowserClient()
 
   const areas = useMemo(() => {
     const uniqueAreas = new Set(inventario.map((item) => item.area))
@@ -128,7 +128,7 @@ export default function DashboardContent({ initialData, userEmail }: DashboardCo
   }
 
   const handleLogout = async () => {
-    await supabase.auth.signOut()
+    await logout()
     router.push("/login")
     router.refresh()
   }
@@ -152,10 +152,8 @@ export default function DashboardContent({ initialData, userEmail }: DashboardCo
   }
 
   const refreshData = async () => {
-    const { data } = await supabase.from("inventario").select("*").order("created_at", { ascending: false })
-    if (data) {
-      setInventario(data as InventarioItem[])
-    }
+    const data = await listInventario()
+    setInventario(data as InventarioItem[])
   }
 
   return (

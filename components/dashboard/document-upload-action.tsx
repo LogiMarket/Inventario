@@ -3,7 +3,6 @@
 import { useRef, useState } from "react"
 import { UploadCloud } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { useToast } from "@/hooks/use-toast"
 
 interface Props {
@@ -14,7 +13,6 @@ interface Props {
 export default function DocumentUploadAction({ itemId, codigoBarras }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [loading, setLoading] = useState(false)
-  const supabase = getSupabaseBrowserClient()
   const { toast } = useToast()
 
   const handleClick = () => {
@@ -27,11 +25,14 @@ export default function DocumentUploadAction({ itemId, codigoBarras }: Props) {
     setLoading(true)
 
     try {
-      const path = `inventario/${itemId}-${codigoBarras}-${Date.now()}-${file.name}`
-      const { error } = await supabase.storage.from("documentos").upload(path, file, { upsert: false, cacheControl: "3600" })
-
-      if (error) {
-        throw error
+      const body = new FormData()
+      body.append("file", file)
+      body.append("itemId", String(itemId))
+      body.append("codigo", codigoBarras)
+      const res = await fetch("/api/documentos", { method: "POST", body })
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}))
+        throw new Error(data.error || "Error al subir")
       }
 
       toast({

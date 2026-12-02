@@ -10,7 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useToast } from "@/hooks/use-toast"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 
 interface Props {
   itemId: number
@@ -27,45 +26,23 @@ export default function DocumentViewAction({ itemId, codigoBarras }: Props) {
   const [files, setFiles] = useState<FileInfo[]>([])
   const [loading, setLoading] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
-  const supabase = getSupabaseBrowserClient()
   const { toast } = useToast()
 
   const loadFiles = async () => {
     setLoading(true)
     try {
-      // Listar todos los archivos en la carpeta inventario
-      const { data, error } = await supabase.storage
-        .from("documentos")
-        .list("inventario", { limit: 1000, sortBy: { column: "created_at", order: "desc" } })
+      const params = new URLSearchParams({ itemId: String(itemId), codigo: codigoBarras })
+      const res = await fetch(`/api/documentos?${params}`)
+      if (!res.ok) throw new Error("Error al listar documentos")
+      const data: { files: { name: string }[] } = await res.json()
 
-      if (error) {
-        console.error("Error listing files:", error)
-        throw error
-      }
-
-      if (!data) {
-        setFiles([])
-        setLoading(false)
-        return
-      }
-
-      // Filtrar solo archivos que correspondan a este item
-      const prefix = `${itemId}-${codigoBarras}`
-      const itemFiles = data.filter((file: any) => file.name.startsWith(prefix) && file.id)
-
-      console.log(`Buscando archivos con prefijo: ${prefix}`)
-      console.log(`Archivos encontrados: ${itemFiles.length}`)
-      console.log("Files:", itemFiles)
-
-      const fileList = itemFiles.map((file: any) => {
-        const { data: urlData } = supabase.storage.from("documentos").getPublicUrl(`inventario/${file.name}`)
-        return {
+      setFiles(
+        data.files.map((file) => ({
           name: file.name,
-          path: `inventario/${file.name}`,
-          url: urlData.publicUrl,
-        }
-      })
-      setFiles(fileList)
+          path: file.name,
+          url: `/api/documentos/${encodeURIComponent(file.name)}`,
+        })),
+      )
     } catch (err: any) {
       console.error("Error loading files:", err)
       setFiles([])
@@ -79,24 +56,17 @@ export default function DocumentViewAction({ itemId, codigoBarras }: Props) {
   }
 
   const handleDownload = async (path: string, name: string) => {
-    const { data } = await supabase.storage.from("documentos").download(path)
-    if (data) {
-      const url = URL.createObjectURL(data)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = name
-      a.click()
-      URL.revokeObjectURL(url)
-    }
+    const a = document.createElement("a")
+    a.href = `/api/documentos/${encodeURIComponent(path)}?download=1`
+    a.download = name
+    a.click()
   }
 
   const handleDelete = async (path: string, name: string) => {
     setDeleting(path)
     try {
-      const { error } = await supabase.storage.from("documentos").remove([path])
-      if (error) {
-        throw error
-      }
+      const res = await fetch(`/api/documentos/${encodeURIComponent(path)}`, { method: "DELETE" })
+      if (!res.ok) throw new Error("Error al eliminar")
       setFiles(files.filter((f) => f.path !== path))
       toast({
         title: "Documento eliminado",

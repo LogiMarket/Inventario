@@ -4,7 +4,7 @@ import type React from "react"
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { getSupabaseBrowserClient } from "@/lib/supabase/client"
+import { login } from "@/app/actions/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -34,18 +34,11 @@ export default function LoginPage() {
     }
 
     try {
-      const supabase = getSupabaseBrowserClient()
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
+      const result = await login(email, password)
+      if (!result.ok) throw new Error(result.error)
 
-      if (error) throw error
-
-      if (data.user) {
-        router.push("/dashboard")
-        router.refresh()
-      }
+      router.push("/dashboard")
+      router.refresh()
     } catch (err: any) {
       setError(err.message || "Error al iniciar sesión")
     } finally {
@@ -79,7 +72,7 @@ export default function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="usuario@logimarket.com"
+                placeholder="usuario@logimarket.com.mx"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
