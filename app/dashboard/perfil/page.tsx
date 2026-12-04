@@ -5,13 +5,14 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { motion } from "motion/react"
 import { toast } from "sonner"
-import { KeyRound, Loader2, Save, UserCog } from "lucide-react"
+import { KeyRound, Loader2, Palette, Save, UserCog } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { PageHeader, Stagger, StaggerItem } from "@/components/app/animated"
-import { Iniciales, RolBadge } from "@/components/app/badges"
+import { Iniciales } from "@/components/app/badges"
 import { useCurrentUser } from "@/components/app/app-shell"
+import { ThemeCards } from "@/components/app/theme-selector"
 import { actualizarPerfil, cambiarPassword } from "@/app/actions/auth"
 import { ROLES } from "@/lib/catalogos"
 
@@ -63,7 +64,7 @@ export default function PerfilPage() {
           <div>
             <p className="text-xl font-semibold">{user.nombre || user.email.split("@")[0]}</p>
             <p className="text-white/80">{user.email}</p>
-            <div className="mt-2 w-fit rounded-full bg-white/90"><RolBadge rol={user.rol} /></div>
+            <span className="mt-2 inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium text-white ring-1 ring-white/30">{ROLES[user.rol].label}</span>
           </div>
         </div>
         <p className="relative mt-4 text-sm text-white/80">{ROLES[user.rol].descripcion}.</p>
@@ -105,6 +106,13 @@ export default function PerfilPage() {
               {savingPw ? <Loader2 className="animate-spin" /> : <KeyRound />} Actualizar contraseña
             </Button>
           </form>
+        </StaggerItem>
+        <StaggerItem className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm md:col-span-2">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold"><Palette className="size-4 text-primary" /> Apariencia</h2>
+            <p className="text-sm text-muted-foreground">Elige el tema. “Sistema” cambia solo según la configuración de tu equipo.</p>
+          </div>
+          <ThemeCards />
         </StaggerItem>
       </Stagger>
     </div>

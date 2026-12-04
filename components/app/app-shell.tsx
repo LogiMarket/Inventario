@@ -5,8 +5,7 @@ import { createContext, useContext, useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { AnimatePresence, motion } from "motion/react"
-import { useTheme } from "next-themes"
+import { motion } from "motion/react"
 import {
   Activity,
   Building2,
@@ -14,11 +13,9 @@ import {
   Cpu,
   LayoutDashboard,
   LogOut,
-  Moon,
   Armchair,
   QrCode,
   Search,
-  Sun,
   UserCog,
   Users,
 } from "lucide-react"
@@ -54,6 +51,7 @@ import type { CurrentUser } from "@/lib/auth"
 import { ROLES } from "@/lib/catalogos"
 import { Iniciales } from "./badges"
 import { CommandSearch } from "./command-search"
+import { ThemeMenu } from "./theme-selector"
 import { cn } from "@/lib/utils"
 
 const UserContext = createContext<CurrentUser | null>(null)
@@ -174,34 +172,6 @@ function UserMenu({ user }: { user: CurrentUser }) {
   )
 }
 
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  const dark = mounted && resolvedTheme === "dark"
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      aria-label="Cambiar tema"
-      onClick={() => setTheme(dark ? "light" : "dark")}
-      className="relative overflow-hidden"
-    >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.span
-          key={dark ? "moon" : "sun"}
-          initial={{ y: -20, rotate: -90, opacity: 0 }}
-          animate={{ y: 0, rotate: 0, opacity: 1 }}
-          exit={{ y: 20, rotate: 90, opacity: 0 }}
-          transition={{ duration: 0.25 }}
-        >
-          {dark ? <Moon className="size-4" /> : <Sun className="size-4" />}
-        </motion.span>
-      </AnimatePresence>
-    </Button>
-  )
-}
-
 export function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false)
 
@@ -255,7 +225,7 @@ export function AppShell({ user, children }: { user: CurrentUser; children: Reac
               <Kbd className="ml-auto hidden sm:inline-flex">⌘K</Kbd>
             </button>
             <div className="ml-auto flex items-center gap-1">
-              <ThemeToggle />
+              <ThemeMenu />
             </div>
           </header>
           <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8 print:max-w-none print:p-0">{children}</main>
