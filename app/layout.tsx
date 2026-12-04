@@ -1,37 +1,33 @@
 import type React from "react"
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
+import { Providers } from "@/components/app/providers"
 import "./globals.css"
 
-const _geist = Geist({ subsets: ["latin"] })
-const _geistMono = Geist_Mono({ subsets: ["latin"] })
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist" })
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
-  title: "Inventario Logimarket",
-  description: "Sistema de automatización de inventario para gestión de equipos Logimarket",
-  generator: "v0.app",
+  title: { default: "Inventario Logimarket", template: "%s · Inventario Logimarket" },
+  description: "Gestión de activos tecnológicos y físicos de Logimarket",
   icons: {
-    icon: [
-      {
-        url: "/logimarket-inventario.svg",
-        type: "image/svg+xml",
-      },
-    ],
+    icon: [{ url: "/logimarket-inventario.svg", type: "image/svg+xml" }],
     apple: "/logimarket-inventario.svg",
   },
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+  ],
+}
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`font-sans antialiased`}>
-        {children}
-        <Analytics />
+    <html lang="es" suppressHydrationWarning>
+      <body className={`${geist.variable} ${geistMono.variable} font-sans antialiased`}>
+        <Providers>{children}</Providers>
       </body>
     </html>
   )

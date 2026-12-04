@@ -3,11 +3,17 @@ import { SESSION_COOKIE, verifySession } from "@/lib/session"
 
 export async function proxy(request: NextRequest) {
   const user = await verifySession(request.cookies.get(SESSION_COOKIE)?.value)
-  const { pathname } = request.nextUrl
+  const { pathname, search } = request.nextUrl
 
-  // Proteger rutas del dashboard
+  if (pathname === "/") {
+    return NextResponse.redirect(new URL(user ? "/dashboard" : "/login", request.url))
+  }
+
+  // Proteger el panel; se recuerda la página pedida (p. ej. al escanear un QR) para volver tras el login.
   if (pathname.startsWith("/dashboard") && !user) {
-    return NextResponse.redirect(new URL("/login", request.url))
+    const url = new URL("/login", request.url)
+    url.searchParams.set("next", pathname + search)
+    return NextResponse.redirect(url)
   }
 
   // Redirigir usuarios autenticados desde login/registro
