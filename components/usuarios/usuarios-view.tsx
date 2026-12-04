@@ -6,8 +6,6 @@ import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
-import { formatDistanceToNow } from "date-fns"
-import { es } from "date-fns/locale"
 import { Check, Copy, Eye, KeyRound, Pencil, Plus, Search, ShieldCheck, UserPlus, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -19,6 +17,7 @@ import { PageHeader, Stagger, StaggerItem } from "@/components/app/animated"
 import { Iniciales, RolBadge } from "@/components/app/badges"
 import { ConfirmDialog } from "@/components/app/confirm-dialog"
 import { useCurrentUser } from "@/components/app/app-shell"
+import { Relativo } from "@/components/app/tiempo"
 import { crearUsuario, editarUsuario, restablecerPassword } from "@/app/actions/usuarios"
 import { ROLES, type Rol, type Usuario } from "@/lib/catalogos"
 import { cn } from "@/lib/utils"
@@ -174,7 +173,7 @@ export function UsuariosView({ usuarios }: { usuarios: Usuario[] }) {
                   </div>
                   <div className="flex flex-wrap items-center gap-3 md:justify-end">
                     <span className="hidden text-xs text-muted-foreground lg:inline">
-                      {u.ultimo_acceso ? `Entró ${formatDistanceToNow(new Date(u.ultimo_acceso), { addSuffix: true, locale: es })}` : "Nunca ha entrado"}
+                      {u.ultimo_acceso ? <>Entró <Relativo fecha={u.ultimo_acceso} /></> : "Nunca ha entrado"}
                     </span>
                     <Select value={u.rol} disabled={soyYo} onValueChange={(v) => cambiar(u, { rol: v as Rol }, `Rol actualizado a ${ROLES[v as Rol].label}`)}>
                       <SelectTrigger className="h-9 w-40"><SelectValue>{<RolBadge rol={u.rol} />}</SelectValue></SelectTrigger>

@@ -6,8 +6,6 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { motion } from "motion/react"
 import { toast } from "sonner"
-import { formatDistanceToNow } from "date-fns"
-import { es } from "date-fns/locale"
 import {
   ArrowLeft,
   Building2,
@@ -29,6 +27,7 @@ import { Stagger, StaggerItem } from "@/components/app/animated"
 import { CategoriaIcon, EstadoBadge } from "@/components/app/badges"
 import { ConfirmDialog } from "@/components/app/confirm-dialog"
 import { useCurrentUser } from "@/components/app/app-shell"
+import { FechaLocal, Relativo } from "@/components/app/tiempo"
 import { ActivoFormDialog } from "./activo-form-dialog"
 import { Documentos } from "./documentos"
 import { eliminarActivo, type EventoBitacora } from "@/app/actions/inventario"
@@ -207,7 +206,7 @@ export function ActivoDetalle({
                   </span>
                 }
               />
-              <Dato icon={History} label="Registrado" value={`${new Date(activo.created_at).toLocaleDateString("es-MX", { dateStyle: "long" })}`} />
+              <Dato icon={History} label="Registrado" value={<FechaLocal fecha={activo.created_at} opciones={{ dateStyle: "long" }} />} />
             </div>
           </StaggerItem>
 
@@ -268,7 +267,7 @@ export function ActivoDetalle({
                         </ul>
                       )}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {e.usuario_email?.split("@")[0] ?? "sistema"} · {formatDistanceToNow(new Date(e.created_at), { addSuffix: true, locale: es })}
+                        {e.usuario_email?.split("@")[0] ?? "sistema"} · <Relativo fecha={e.created_at} />
                       </p>
                     </motion.li>
                   )

@@ -11,6 +11,7 @@ import { Activity, Building2, FileText, Package, Pencil, Plus, Search, Trash2, U
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { EmptyState, PageHeader } from "@/components/app/animated"
+import { useMontado } from "@/components/app/tiempo"
 import { cn } from "@/lib/utils"
 
 export interface Evento {
@@ -43,6 +44,8 @@ function dia(fecha: string) {
 }
 
 export function BitacoraView({ eventos }: { eventos: Evento[] }) {
+  // Agrupar por "Hoy/Ayer" y mostrar horas depende de la zona horaria del navegador.
+  const montado = useMontado()
   const [q, setQ] = useState("")
   const [entidad, setEntidad] = useState("all")
   const [usuario, setUsuario] = useState("all")
@@ -89,7 +92,7 @@ export function BitacoraView({ eventos }: { eventos: Evento[] }) {
         </Select>
       </div>
 
-      {grupos.length === 0 ? (
+      {!montado ? null : grupos.length === 0 ? (
         <EmptyState icon={Activity} title="Sin movimientos" description="Aquí aparecerán las altas, cambios y bajas que se hagan en el sistema." />
       ) : (
         <div className="space-y-8">

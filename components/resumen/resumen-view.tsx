@@ -4,8 +4,6 @@ import type React from "react"
 
 import Link from "next/link"
 import { motion } from "motion/react"
-import { formatDistanceToNow } from "date-fns"
-import { es } from "date-fns/locale"
 import {
   Activity,
   AlertTriangle,
@@ -25,6 +23,7 @@ import { Bar, BarChart, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis
 import { AnimatedNumber, HoverCard, Stagger, StaggerItem } from "@/components/app/animated"
 import { CategoriaIcon, EstadoBadge } from "@/components/app/badges"
 import { useCurrentUser } from "@/components/app/app-shell"
+import { Relativo, useMontado } from "@/components/app/tiempo"
 import { Button } from "@/components/ui/button"
 import { estadoInfo, folio, formatoFecha, puedeEditar } from "@/lib/catalogos"
 import type { Resumen } from "@/lib/consultas"
@@ -110,6 +109,7 @@ function Panel({ title, icon: Icon, action, children, className }: {
 
 export function ResumenView({ resumen, nombre }: { resumen: Resumen; nombre: string }) {
   const user = useCurrentUser()
+  const montado = useMontado()
   const conteo = (estado: string) => resumen.porEstado.find((e) => e.estado === estado)?.total ?? 0
   const estadosData = resumen.porEstado.map((e) => ({
     name: estadoInfo(e.estado).label,
@@ -133,7 +133,7 @@ export function ResumenView({ resumen, nombre }: { resumen: Resumen; nombre: str
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }} className="flex items-center gap-2 text-sm text-cyan-100/80">
-              <Sparkles className="size-4" /> {saludo()}
+              <Sparkles className="size-4" /> {montado ? saludo() : "Hola"}
             </motion.p>
             <motion.h1
               initial={{ opacity: 0, x: -16 }}
@@ -332,7 +332,7 @@ export function ResumenView({ resumen, nombre }: { resumen: Resumen; nombre: str
                   )} />
                   <p className="text-sm leading-snug">{e.descripcion}</p>
                   <p className="text-xs text-muted-foreground">
-                    {e.usuario_email?.split("@")[0]} · {formatDistanceToNow(new Date(e.created_at), { addSuffix: true, locale: es })}
+                    {e.usuario_email?.split("@")[0]} · <Relativo fecha={e.created_at} />
                   </p>
                 </li>
               ))}
